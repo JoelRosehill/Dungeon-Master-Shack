@@ -1,0 +1,188 @@
+1. the local heartbeat and data contracts
+before any agent can think, we need the communication layer. this milestone focuses on building the async wrapper for your local ai and using pydantic to define the strict json schemas for bids, quests, and bug reports. without this, the agents will speak in chaotic formats and crash the economy.
+
+1.1: The Async Network Bridge
+Build the LocalLLM class using aiohttp for non-blocking requests to Ollama or LM Studio. Implement the generate method to handle the model name and endpoint variables while maintaining a persistent session.
+
+1.2: The Immutable Pydantic Laws
+Define strict Pydantic models for Quest, Bid, and Audit objects. Ensure every field has a specific type and constraints to block hallucinated or missing data from entering the Shack economy.
+
+1.3: The Markdown Executioner
+Create a regex utility to strip markdown backticks and whitespace from AI responses. Implement the json format flag in the API payload to force structural output from the local engine.
+
+1.4: The Stability and Timeout Shield
+Wrap LLM calls in asyncio timeouts and try-except blocks. Create a fallback logic that returns a standardized error object if the AI hangs, fails, or returns an unparsable string.
+
+1.5: The High-Concurrency Stress Test
+Write a script to fire 10 simultaneous requests using asyncio.gather. Verify the system validates garbage data correctly and handles multi-agent traffic without blocking the main event loop.
+
+
+2. the adventurer blueprint and pure capital
+we define the base ai class. we give them an identity, a list of expertise, and most importantly, their compute coin wallet. we will build the stake calculation logic and the strict bankruptcy rule that instantly kicks an agent out of the shack if they hit 0 coins.
+
+2.1: The Identity Constructor
+Define the Agent class with a name, a list of expertise strings, and a starting wallet balance of 5.0 coins. Attach a unique instance of the LocalLLM to every agent so they can process tasks and evaluations independently without shared state interference.
+
+2.2: The Knowledge Persona
+Implement a system to inject the agent's identity and skills into its internal prompts. This ensures the AI is "self-aware" of its strengths (e.g., Python, CSS) and its current financial health before it evaluates a quest or decides to risk its coins.
+
+2.3: The Stake Calculation Engine
+Write the mathematical logic for bidding risk. The agent must calculate a coin stake based on its confidence score (0-100), ensuring it never risks more than a fixed percentage of its total wallet. This keeps the economy stable and prevents total loss on a single bad bid.
+
+2.4: Atomic Wallet Operations
+Build dedicated credit and debit methods to handle the agent's coins. These methods must manage the "locking" of coins during active quests (escrow) and ensure the wallet balance is updated accurately after every pass/fail result from the tester.
+
+2.5: The Bankruptcy Monitor
+Implement the "Strict Bankruptcy" trigger. Create a check that runs after every transaction; if an agent's wallet hits 0.0, the script must immediately flip a banished flag, removing the agent from the council and triggering a notification to the Bard.
+
+
+3. the thread safe quest board
+this is the central nervous system of the shack. we build the memory object that holds the four critical queues: pending_quests, needs_testing, bug_fixing_queue, and verified_quests. we will implement strict asyncio locks so multiple agents can pull tasks simultaneously without data corruption.
+
+3.1: The Central Data Structure
+Build the QuestBoard class containing four distinct lists: pending_quests, needs_testing, bug_fixing_queue, and verified_quests. Ensure each list is initialized as an empty collection ready to store the Pydantic quest objects defined in Milestone 1.
+
+3.2: The Async Locking Mechanism
+Implement a self.lock = asyncio.Lock() within the board. Create a context manager wrapper so that any time an agent attempts to "pull" or "push" a quest, the board is temporarily frozen to prevent two agents from claiming the same task at the exact same microsecond.
+
+3.3: The Atomic Pull Method
+Design an async def claim_next_task method that filters the pending_quests or bug_fixing_queue based on an agent's skills. The method must lock the board, move the quest to an internal "tracking" state, and return the data to the agent in one unbreakable operation.
+
+3.4: The Transactional Push Method
+Write the logic for async def submit_result. This must handle the movement of quests between queues (e.g., from pending to needs_testing). It must require a valid signature from the agent and the board lock to ensure no quest is ever lost in transition or duplicated.
+
+3.5: The Board Integrity Test
+Create a stress-test script where 10 dummy agents try to claim 5 quests simultaneously. Verify that the asyncio.Lock successfully prevents race conditions, ensuring that exactly 5 quests are claimed by 5 unique agents and the board remains perfectly synchronized.
+
+
+4. the bard narration engine
+before the asynchronous chaos begins, we need to be able to see what is happening. we build the bard ai to monitor the background json logs and translate them into the readable, story driven terminal output so you can track the economy and the code generation in real time.
+
+4.1: The Chronicler's Identity
+Define the TheBard class and initialize it with a dedicated LocalLLM instance. Create a specific "Bardic Persona" system prompt that instructs the AI to act as a witty, observant narrator who translates cold technical logs into an engaging saga without inventing fake data.
+
+4.2: The Event Listener Loop
+Build an internal queue or listener system that captures every major event in the Shack—such as a bid being placed, a quest failing, or a DM being elected. This module must act as a "passive observer," collecting raw JSON data without interfering with the active processes of the programmers or testers.
+
+4.3: Narrative Translation Engine
+Write the async def narrate_event method. This function takes a raw JSON event, combines it with the Bard's persona prompt, and sends it to the local AI. The AI must return a single, punchy paragraph that describes the technical event in the style of a high-stakes dungeon crawl.
+
+4.4: Dynamic Context Window
+Implement a "short-term memory" buffer for the Bard. This allows the AI to reference the previous 2 or 3 events (e.g., "After Coder-Node's embarrassing failure, the mood in the Shack has turned tense as Security-Node steps up...") so the story feels like a continuous thread rather than isolated sentences.
+
+4.5: The Visual Stage (CLI Formatting)
+Create the terminal output logic using color codes or specific prefixes (like 📜 or ✒️). Design the "Stage" so that the Bard's narration is visually distinct from the raw debug logs, ensuring the user can lean back and read the story of the project's creation as it happens in real-time.
+
+
+5. the first council election
+we implement the voting logic. we write the function that takes the users master quest, presents it to all active adventurers, and forces them to vote. we will build the role assignment logic that crowns the dungeon master, assigns the primary tester, and sets the rest to programmers.
+
+5.1: The Candidate Presentation
+Build a utility to format all active agents and their expertise into a clean "Candidate Roster" string. This data block is what the AI will read to understand who is available for which roles before the voting process begins.
+
+5.2: The Democratic Voting Loop
+Implement the async def cast_ballot method for the Agent class. Using a specialized prompt, each agent must analyze the Master Quest and the Roster to select the best fit for DM, returning a strict JSON object with their chosen candidate's name.
+
+5.3: Simultaneous Tallying and Concurrency
+Write the Council Orchestrator logic to trigger all agent votes at once using asyncio.gather. Implement a "Ballot Box" that counts the votes, handles tie-breakers (using current coin balances as a tie-breaker), and declares a winner.
+
+5.4: Role Swapping and State Management
+Develop the "Crowning" function that updates the winning agent's status to is_dm = True. This function must also designate one agent as the "Primary Tester" and the remaining agents as "Programmers," updating their internal prompts to match their new identities.
+
+5.5: Election Integration Test
+Create a script that initializes a council of diverse agents and feeds them a specific Master Quest. Verify that the election runs asynchronously, the most skilled agent for the task wins, and the Bard correctly narrates the transition from a group of adventurers to a focused team.
+
+
+6. the dungeon master forge
+we give the dm its brain. we write the cognitive prompt that forces the dm to read the master quest and shatter it into atomic tasks. we will also build the algorithm the dm uses to assign specific coin rewards to each task based on complexity, before pushing them all to the pending queue.
+
+6.1: The Blueprint Analysis Prompt
+Draft the DM's core architectural prompt. This instruction set forces the elected Dungeon Master to analyze the Master Quest and the available team's skills to outline a logical, multi-file structure (folders, server files, client files) before creating specific tasks.
+
+6.2: Atomic Task Fragmentation
+Write the logic for "The Shattering." The DM must use the local AI to break the architectural plan into an array of small, independent quest objects. Each quest must be atomic enough for one programmer to complete without needing to wait for other files to be finished.
+
+6.3: Complexity and Reward Algorithm
+Implement the DM's "Banker" logic. Based on the complexity score generated by the AI for each task (1-10), the DM must calculate and assign a specific coin reward. This ensures the economy is balanced, with harder logic tasks paying more than simple boilerplate tasks.
+
+6.4: The Forge to Board Pipeline
+Build the bridge between the DM's brain and the Quest Board. Once the tasks are forged and priced, the DM must automatically push them into the pending_quests queue while the Bard announces the project roadmap to the user in the terminal.
+
+6.5: Forge Integrity Validation
+Create a safety check to ensure the DM doesn't hallucinate "unsolvable" tasks. The system must verify that every forged quest includes a title, a description, and a coin value before it hits the board, preventing the programmers from pulling empty or broken tasks.
+
+
+7. asynchronous coding and the pull
+we build the continuous loop for the programmers. we write the logic for them to constantly scan the pending queue, lock the board, stake their wallet coins, and generate the python code. we will also implement the push mechanism that sends their raw code directly into the needs testing queue.
+
+7.1: The Persistent Opportunity Loop
+Create the background loop for agents assigned the Programmer role. The agent must continuously scan the pending_quests queue on the board, searching for any task where the required_skills list overlaps with its own expertise before initiating a claim.
+
+7.2: The Staking and Claiming Ritual
+Implement the logic to lock the board and officially claim a quest. The programmer must deduct its calculated stake from its wallet and place it into a temporary escrow, ensuring the quest is moved out of the pending queue so no other agent can touch it.
+
+7.3: The Coding Cognitive Prompt
+Develop the specialized system prompt for code generation. The programmer must send the quest description and architectural requirements to its local llm, forcing the ai to return pure, functional code without conversational filler or unnecessary explanations.
+
+7.4: The Needs Testing Pipeline
+Build the submission bridge that moves finished code to the board. Once the ai finishes the script, the programmer must package it into a submission object and push it directly into the needs_testing queue for the primary tester to find.
+
+7.5: The Parallel Production Test
+Run a concurrency test where three programmers attempt to drain a pending queue of five quests. Verify that the board locks prevent double claims, wallets are correctly staked, and the bard successfully narrates the start and end of every coding cycle.
+
+
+8. the cli sandbox execution
+this is where the primary tester gets to work. we build the local sandbox environment where the framework actually attempts to run the programmers code in the terminal. we will write the logic that either verifies the quest and pays the programmer, or steals their coins and ships the terminal traceback error to the bug fixing queue.
+
+8.1: The Sandbox Environment Setup
+Implement a secure, temporary directory management system using Python's tempfile and shutil. This creates an isolated "Stage" for every quest where the tester can write code files and execute them without cluttering the main project directory or risking system stability.
+
+8.2: The Subprocess Execution Bridge
+Build the async def run_in_sandbox method using asyncio.create_subprocess_exec. This logic must capture the standard output (stdout) and the standard error (stderr) in real-time, allowing the tester to "see" exactly what happened when the code was triggered in the terminal.
+
+8.3: The Audit Cognitive Prompt
+Develop the Primary Tester's internal reasoning prompt. The AI must be fed the original quest requirements, the programmer's code, and the actual terminal output/traceback from the sandbox. The AI must then decide if the code is a "pass" or "fail" based on objective results rather than subjective reading.
+
+8.4: The Economic Penalty and Reward Router
+Write the logic for the "Financial Judgment." If the tester declares a "pass," the programmer's staked coins are returned and the DM reward is paid out. If it's a "fail," the programmer's stake is permanently seized, and the failed code—along with the specific terminal error—is moved to the bug_fixing_queue.
+
+8.5: The Sandbox Integrity Stress Test
+Create a script that intentionally submits "broken" code (e.g., a syntax error) and "hallucinated" code (code that looks right but doesn't run). Verify that the sandbox correctly catches the error, the tester identifies the failure, and the economic penalty is applied to the programmer's wallet instantly.
+
+
+9. the testing major and role shift
+we build the depletion trigger. we write the dm background loop that watches the pending queue hit zero. once triggered, we build the second council election logic to hot swap the internal prompts of the programmers, turning them into a massive swarm of testers while the remnants focus strictly on patching bugs.
+
+9.1: The Depletion Watchdog
+Implement a background monitor within the Dungeon Master class that constantly checks the length of the pending_quests list. Once the count hits exactly zero, the DM must trigger a "System Pause" event, freezing all current agent loops to prepare for the reorganization.
+
+9.2: The Second Council Re-Election
+Build the "Testing Major" election logic. The DM must present the remaining workload (items in needs_testing vs bug_fixing_queue) to the council. All agents must cast a new vote to decide who among them possesses the highest "audit" skill to lead the swarm and who is best at "reconstruction" to stay as fixers.
+
+9.3: Identity Hot-Swapping
+Write the prompt-injection method that overwrites the internal state of the programmers. This function must swap out their "Builder" system prompts for "Audit Swarm" prompts, instantly refocusing their logic on finding edge cases and running CLI tests instead of writing new boilerplate.
+
+9.4: Bug-Fixer Specialization
+Define the "Elite Fixer" role for the agents not converted to testers. Their task-pulling logic must be updated to ignore the pending_quests entirely and prioritize the bug_fixing_queue, specifically using the CLI tracebacks provided by the testers to patch existing files.
+
+9.5: The Re-Orchestration Test
+Create a mock state where the initial code drafting is finished but the testing queue is full. Manually trigger the depletion event and verify that the agents correctly vote, swap their internal personas, and begin draining the testing and bug queues without any logic deadlocks.
+
+
+10. dm final oversight and assembly
+the final piece of the puzzle. we build the dms ultimate review function. once all queues are empty, the dm analyzes the entire folder structure and all verified files. we will write the logic for the dm to either forge an emergency quest if it spots a logical hole, or stitch the final project together and declare the master quest complete.
+
+10.1: The Grand Archive Scan
+Build the DM's final scanning method. Once all queues are empty, the DM must generate a recursive map of the entire project directory, reading the file names and internal code of every "verified" quest to understand the current state of the complete application.
+
+10.2: The Logical Hole Detection
+Develop the "Architectural Audit" prompt. The DM must analyze the total code map against the original Master Quest. The AI must specifically look for missing connections (e.g., a frontend calling a backend route that was never created) or incomplete logic that the atomic testers might have missed.
+
+10.3: Emergency Quest Forging
+Write the logic for the "Last-Minute Patch." If the DM identifies a logical gap, it must have the power to bypass the standard election and forge a high-priority "Emergency Quest." This quest is pushed to the bug_fixing_queue with a massive coin reward to force immediate resolution by the best available agent.
+
+10.4: The Final Assembly Script
+Implement the "Stitching" logic. Once the DM is satisfied, it must generate a final README.md and a main entry point script (like main.py or index.html) that links all the verified files together into a single, runnable project package.
+
+10.5: Master Quest Sign-Off
+Create the final termination event. The DM sends a final report to the Bard, summarizing the work done, the budget spent, and the final file structure. The system then outputs a "Quest Complete" message to the terminal and gracefully shuts down all asynchronous agent loops.
