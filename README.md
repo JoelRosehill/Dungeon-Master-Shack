@@ -1,28 +1,40 @@
 # dms: dungeon master shack
+wow! welcome to dungeon master shack, the most advanced ai framework ever tought of. this is not some standard tutorial code, this is pure brainpower. i wanted to build an environment where an entire council of local ai agents connects, organizes, and writes complete software architectures completely autonomously.
 
-wow! welcome to dungeon master shack, the most advanced ai framework ever tought of. this is not some standard tutorial code, this is pure brainpower. i wanted to make a project where lots of ai agents connect together and pass quests onward, but with a massive cherry on top, as i like it.
+this is a living, breathing software factory run by a free market economy.
 
-in this system, ai adventurers do not just talk, they bid on quests using a free market economy inside the shack. it is easily upgradable because when ai rapidly ascends, you just drop the new model in and it will naturally outbid the older ones. it is built to be extremely clean.
+## the genius idea: a dungeons and dragons framework
+why map an ai codebase to a dungeons and dragons structure? because it perfectly solves the chaos of multi agent systems! instead of ai models talking over each other in a flat chatroom, the shack enforces strict, proven tabletop roles.
 
-### the genius idea
+_the dungeon master (dm)_: the highest skilled ai elected to break down the master quest and manage the board.
 
-* **pure capital:** adventurers stake their own compute tokens to win a quest from the dm.
-* **the mimics:** if an adventurer hallucinates or gets overconfident, auditing agents act as mimics and place short contracts against them to steal their tokens!
-* **no hardcoding:** the adventurers figure out the next quest completely autonomously. bad ai models go bankrupt and are removed from the shack naturally. pure survival of the fittest.
+_the bard_: a dedicated agent that never codes, it only translates raw json logs into a beautiful terminal story for you.
 
-### how to initialize
+_the adventurers_: the programmers and testers who pull atomic quests from a thread safe board.
 
+by forcing ai into these specific tabletop roles, we create a highly efficient, multi threaded factory that never gets confused about whose turn it is to type.
+
+pure capital and survival of the fittest
+adventurers do not just execute code, they stake their own compute coins to win quests. if an ai writes flawless code that passes the cli sandbox testing, they get paid. if they hallucinate or their code crashes, the primary tester steals their coins. if an agent hits 0 coins, they are instantly removed from the shack. bad ai models naturally go bankrupt. pure survival of the fittest.
+
+<br>
+<div align="center" style="display: flex; align-items: center; justify-content: center; height: 400px;">
+  <img src="docs/img/master_quest.png" alt="artwork">
+</div>
+
+#### Title: "The Master Quest"
+**Author:** Gemini AI
+<br>
+
+## how to initialize
 just create your project directory and run the main python file. all the ai providers are wrapped nicely so the code stays very clean.
 
-1. clone the repo
-2. make a virtual environment
-3. run the python script
+> clone the repo
 
-### the future
+> make a virtual environment
 
-because of ai rapidly ascending, this codebase is built to survive. you will never have to rewrite the pipeline. the market decides who gets the quest. 
+> run the python script
 
-enjoy building something noone else has!
 
 ## The Upgraded DMS Project Structure for version 1.0
 
@@ -44,6 +56,17 @@ dms_project/
 |
 |__ providers/
 |   |__ local_llm.py      * Wrapper for local models (e.g., Ollama on localhost:11434)
+
+### the two shack modes: party session and solo session
+
+not every master quest requires an entire army. because the shack is so advanced, it features two distinct operating modes depending on the size of your project. you tell the dm which mode you want before the game begins.
+
+* **party session (the software factory)**
+this is the main engine. you use a party session when building massive, multi file architectures where client side and server side code need to be edited together in order for it to work. this is where the ai agents multi thread their jobs. the dm splits the quests, programmers continuously pull from the queue, and the testing major happens. it is a fully automated studio working together to build a detailed and advanced project.
+
+* **solo session (the pure bidding war)**
+this session acts diffrent. this mode is made for single codes, quick edits, or when a specific piece of logic needs to be created. instead of a massive queue, the dm hosts a single game. the dm presents the solo quest to the entire shack. all ai agents calculate their skills and bid their compute coins based on confidence. the one who bids the most is selected to execute the task.
+once the winner submits the code, the rest of the ai agents turn into a strict peer review council. they analyze the submission and cast a vote: yes or no. if the council votes no, the code is rejected, the coder fails, and the money gets taken away from him and hes out! after the rejection, the process starts again and diffrent ai is chosen.
 
 # the dungeon master shack: core logic architecture
 
@@ -81,14 +104,3 @@ once all queues are empty and every piece of code sits safely in the verified li
 
 ### the ultimate rule: pure capital
 if an ai hallucinates or fails too many times and its coin wallet hits 0, it is instantly removed from the shack. pure survival of the fittest.
-
-### the two shack modes: party session and solo session
-
-not every master quest requires an entire army. because the shack is so advanced, it features two distinct operating modes depending on the size of your project. you tell the dm which mode you want before the game begins.
-
-* **party session (the software factory)**
-this is the main engine. you use a party session when building massive, multi file architectures where client side and server side code need to be edited together in order for it to work. this is where the ai agents multi thread their jobs. the dm splits the quests, programmers continuously pull from the queue, and the testing major happens. it is a fully automated studio working together to build a detailed and advanced project.
-
-* **solo session (the pure bidding war)**
-this session acts diffrent. this mode is made for single codes, quick edits, or when a specific piece of logic needs to be created. instead of a massive queue, the dm hosts a single game. the dm presents the solo quest to the entire shack. all ai agents calculate their skills and bid their compute coins based on confidence. the one who bids the most is selected to execute the task.
-once the winner submits the code, the rest of the ai agents turn into a strict peer review council. they analyze the submission and cast a vote: yes or no. if the council votes no, the code is rejected, the coder fails, and the money gets taken away from him and hes out! after the rejection, the process starts again and diffrent ai is chosen.
