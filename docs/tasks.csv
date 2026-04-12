@@ -7,7 +7,7 @@ Build the LocalLLM class using aiohttp for non-blocking requests to Ollama or LM
 [x] 1.2: The Immutable Pydantic Laws
 Define strict Pydantic models for Quest, Bid, and Audit objects. Ensure every field has a specific type and constraints to block hallucinated or missing data from entering the Shack economy.
 
-1.3: The Markdown Executioner
+[x] 1.3: The Markdown Executioner
 Create a regex utility to strip markdown backticks and whitespace from AI responses. Implement the json format flag in the API payload to force structural output from the local engine.
 
 1.4: The Stability and Timeout Shield

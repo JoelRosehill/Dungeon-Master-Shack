@@ -1,6 +1,7 @@
 import aiohttp
 import json
-from typing import AsyncGenerator, Optional
+from typing import AsyncGenerator, Optional, Dict, Any
+from .markdown_utils import enforce_json_format, process_llm_response
 
 
 class LocalLLM:
@@ -46,8 +47,9 @@ class LocalLLM:
         model: Optional[str] = None,
         temperature: float = 0.7,
         max_tokens: Optional[int] = None,
-        stream: bool = False
-    ) -> AsyncGenerator[str, None] | str:
+        stream: bool = False,
+        json_format: bool = False
+    ) -> AsyncGenerator[str, None] | str | Dict[str, Any]:
         """
         Generate text from the local LLM.
         
@@ -57,9 +59,10 @@ class LocalLLM:
             temperature: Sampling temperature (0.0 to 1.0)
             max_tokens: Maximum tokens to generate
             stream: Whether to stream the response
+            json_format: Whether to enforce JSON output format
             
         Returns:
-            Generated text (string) or async generator of chunks if streaming
+            Generated text (string), dict if json_format=True, or async generator of chunks if streaming
         """
         await self._ensure_session()
         
@@ -76,6 +79,10 @@ class LocalLLM:
         if max_tokens is not None:
             payload["max_tokens"] = max_tokens
         
+        # Apply JSON format enforcement if requested
+        if json_format:
+            payload = enforce_json_format(payload)
+        
         # Ollama/LM Studio compatible payload adjustment
         if "lmstudio" in self.endpoint.lower():
             payload = {
@@ -85,6 +92,9 @@ class LocalLLM:
                 "max_tokens": max_tokens or -1,
                 "stream": stream
             }
+            # Apply JSON format enforcement for LM Studio as well
+            if json_format:
+                payload = enforce_json_format(payload)
         
         async with self.session.post(url, json=payload) as response:
             if response.status != 200:
@@ -99,7 +109,18 @@ class LocalLLM:
                             try:
                                 data = json.loads(line.decode('utf-8'))
                                 if 'response' in data:
-                                    yield data['response']
+                                    # Process response through markdown utilities if JSON format requested
+                                    response_text = data['response']
+                                    if json_format:
+                                        processed = process_llm_response(response_text)
+                                        # If processing returned a dict (JSON), we need to handle it differently
+                                        # For streaming, we'll yield it as a string representation
+                                        if isinstance(processed, dict):
+                                            yield json.dumps(processed)
+                                        else:
+                                            yield processed
+                                    else:
+                                        yield response_text
                                 elif 'error' in data:
                                     raise Exception(f"LLM error: {data['error']}")
                             except json.JSONDecodeError:
@@ -110,7 +131,11 @@ class LocalLLM:
                 # Return complete response
                 data = await response.json()
                 if 'response' in data:
-                    return data['response']
+                    response_text = data['response']
+                    # Process response through markdown utilities if JSON format requested
+                    if json_format:
+                        return process_llm_response(response_text)
+                    return response_text
                 elif 'error' in data:
                     raise Exception(f"LLM error: {data['error']}")
                 else:

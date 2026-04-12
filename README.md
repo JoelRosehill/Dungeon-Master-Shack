@@ -18,7 +18,7 @@ pure capital and survival of the fittest
 adventurers do not just execute code, they stake their own compute coins to win quests. if an ai writes flawless code that passes the cli sandbox testing, they get paid. if they hallucinate or their code crashes, the primary tester steals their coins. if an agent hits 0 coins, they are instantly removed from the shack. bad ai models naturally go bankrupt. pure survival of the fittest.
 
 <br>
-<div align="center" style="display: flex; align-items: center; justify-content: center; height: 400px;">
+<div align="center" style="display: flex; align-items: center; justify-content-center; height: 400px;">
   <img src="docs/img/master_quest.png" alt="artwork">
 </div>
 
@@ -30,11 +30,8 @@ adventurers do not just execute code, they stake their own compute coins to win 
 just create your project directory and run the main python file. all the ai providers are wrapped nicely so the code stays very clean.
 
 > clone the repo
-
 > make a virtual environment
-
 > run the python script
-
 
 ## The Upgraded DMS Project Structure for version 1.0
 
@@ -49,13 +46,32 @@ dms_project/
 |__ entities/
 |   |__ agent.py          * The base AI class (can become DM, Adventurer, or Mimic)
 |   |__ the_bard.py       * The dedicated AI that talks to the user
+|   |__ models.py         * Strict Pydantic models for Quest, Bid, and Audit objects
 |
 |__ quests/
 |   |__ master_quest.py   
 |   |__ quest.py          
 |
 |__ providers/
-|   |__ local_llm.py      * Wrapper for local models (e.g., Ollama on localhost:11434)
+|   |__ local_llm.py      * Async wrapper for local models (Ollama/LM Studio) with aiohttp
+|   |__ markdown_utils.py * Utilities for processing LLM responses (markdown stripping, JSON formatting)
+|   |__ __init__.py
+|
+|__ docs/
+|   |__ to_do.py          * Interactive task manager (curses-based)
+|   |__ markdown_executioner.py * Reference implementation for markdown processing and JSON formatting
+|   |__ tasks.csv         * Task tracking file
+|   |__ CONTRIBUTING.md   * Contribution guidelines
+|   |__ img/
+|       |__ master_quest.png
+|
+|__ testing/
+|   |__ test_markdown_utils.py * Tests for markdown processing utilities
+|   |__ test_pydantic_models.py* Tests for Pydantic model validation
+|   |__ test_local_llm.py     * Tests for LocalLLM provider
+|   |__ debug_*.py            * Debugging scripts
+|
+|__ quests/             * Individual quest implementations
 
 ### the two shack modes: party session and solo session
 
@@ -76,6 +92,30 @@ here is the exact detailed code logic for how the shack operates from start to f
 
 ### phase 1: the first council
 when a master quest is submitted by the user (like "build a banking app"), the local ai agents read it, look at each others skills, and hold a vote. they elect the most qualified ai to be the dungeon master (dm). the council also designates one bard (to talk to the user), one primary tester, and the rest become programmers. every agent starts with a wallet of compute coins.
+
+### milestone implementations (completed)
+
+**1.1: The Async Network Bridge** ✓
+- Built the LocalLLM class in `providers/local_llm.py` using aiohttp for non-blocking requests to Ollama or LM Studio
+- Implements persistent session management with proper async context handling
+- The `generate` method handles model name and endpoint variables while maintaining session efficiency
+- Supports both streaming and non-streaming responses with proper error handling
+
+**1.2: The Immutable Pydantic Laws** ✓
+- Defined strict Pydantic models in `entities/models.py` for Quest, Bid, and Audit objects
+- Every field has specific types and constraints to prevent hallucinated or missing data
+- Uses Pydantic's validation system (constr, conint, confloat, validators) to enforce data integrity
+- Models include proper field descriptions, default values, and validation logic
+- Prevents invalid data from entering the Shack economy at the model level
+
+**1.3: The Markdown Executioner** ✓
+- Created regex utility to strip markdown backticks and whitespace from AI responses
+- Implemented in `docs/markdown_executioner.py` with functions:
+  - `strip_markdown_backticks()`: Removes triple/single backticks and excess whitespace
+  - `format_api_payload_for_json()`: Adds JSON format flag to API payloads for structural output
+  - `parse_ai_response()`: Combines both for complete AI response processing
+- Integrated into the LocalLLM provider via `providers/markdown_utils.py` (used by local_lmm.py)
+- The `json_format` flag in API payloads forces structural output from local engines like Ollama
 
 ### phase 2: the forge
 the dm reads the master quest and shatters it into dozens of tiny, atomic quests. the dm assigns a coin reward to each piece based on its difficulty and pushes them all into the pending queue on the thread safe board.
