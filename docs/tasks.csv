@@ -1,7 +1,7 @@
 1. the local heartbeat and data contracts
 before any agent can think, we need the communication layer. this milestone focuses on building the async wrapper for your local ai and using pydantic to define the strict json schemas for bids, quests, and bug reports. without this, the agents will speak in chaotic formats and crash the economy.
 
-1.1: The Async Network Bridge
+[x] 1.1: The Async Network Bridge
 Build the LocalLLM class using aiohttp for non-blocking requests to Ollama or LM Studio. Implement the generate method to handle the model name and endpoint variables while maintaining a persistent session.
 
 1.2: The Immutable Pydantic Laws
@@ -15,7 +15,6 @@ Wrap LLM calls in asyncio timeouts and try-except blocks. Create a fallback logi
 
 1.5: The High-Concurrency Stress Test
 Write a script to fire 10 simultaneous requests using asyncio.gather. Verify the system validates garbage data correctly and handles multi-agent traffic without blocking the main event loop.
-
 
 2. the adventurer blueprint and pure capital
 we define the base ai class. we give them an identity, a list of expertise, and most importantly, their compute coin wallet. we will build the stake calculation logic and the strict bankruptcy rule that instantly kicks an agent out of the shack if they hit 0 coins.
@@ -35,7 +34,6 @@ Build dedicated credit and debit methods to handle the agent's coins. These meth
 2.5: The Bankruptcy Monitor
 Implement the "Strict Bankruptcy" trigger. Create a check that runs after every transaction; if an agent's wallet hits 0.0, the script must immediately flip a banished flag, removing the agent from the council and triggering a notification to the Bard.
 
-
 3. the thread safe quest board
 this is the central nervous system of the shack. we build the memory object that holds the four critical queues: pending_quests, needs_testing, bug_fixing_queue, and verified_quests. we will implement strict asyncio locks so multiple agents can pull tasks simultaneously without data corruption.
 
@@ -53,7 +51,6 @@ Write the logic for async def submit_result. This must handle the movement of qu
 
 3.5: The Board Integrity Test
 Create a stress-test script where 10 dummy agents try to claim 5 quests simultaneously. Verify that the asyncio.Lock successfully prevents race conditions, ensuring that exactly 5 quests are claimed by 5 unique agents and the board remains perfectly synchronized.
-
 
 4. the bard narration engine
 before the asynchronous chaos begins, we need to be able to see what is happening. we build the bard ai to monitor the background json logs and translate them into the readable, story driven terminal output so you can track the economy and the code generation in real time.
@@ -73,7 +70,6 @@ Implement a "short-term memory" buffer for the Bard. This allows the AI to refer
 4.5: The Visual Stage (CLI Formatting)
 Create the terminal output logic using color codes or specific prefixes (like 📜 or ✒️). Design the "Stage" so that the Bard's narration is visually distinct from the raw debug logs, ensuring the user can lean back and read the story of the project's creation as it happens in real-time.
 
-
 5. the first council election
 we implement the voting logic. we write the function that takes the users master quest, presents it to all active adventurers, and forces them to vote. we will build the role assignment logic that crowns the dungeon master, assigns the primary tester, and sets the rest to programmers.
 
@@ -91,7 +87,6 @@ Develop the "Crowning" function that updates the winning agent's status to is_dm
 
 5.5: Election Integration Test
 Create a script that initializes a council of diverse agents and feeds them a specific Master Quest. Verify that the election runs asynchronously, the most skilled agent for the task wins, and the Bard correctly narrates the transition from a group of adventurers to a focused team.
-
 
 6. the dungeon master forge
 we give the dm its brain. we write the cognitive prompt that forces the dm to read the master quest and shatter it into atomic tasks. we will also build the algorithm the dm uses to assign specific coin rewards to each task based on complexity, before pushing them all to the pending queue.
@@ -111,7 +106,6 @@ Build the bridge between the DM's brain and the Quest Board. Once the tasks are 
 6.5: Forge Integrity Validation
 Create a safety check to ensure the DM doesn't hallucinate "unsolvable" tasks. The system must verify that every forged quest includes a title, a description, and a coin value before it hits the board, preventing the programmers from pulling empty or broken tasks.
 
-
 7. asynchronous coding and the pull
 we build the continuous loop for the programmers. we write the logic for them to constantly scan the pending queue, lock the board, stake their wallet coins, and generate the python code. we will also implement the push mechanism that sends their raw code directly into the needs testing queue.
 
@@ -129,7 +123,6 @@ Build the submission bridge that moves finished code to the board. Once the ai f
 
 7.5: The Parallel Production Test
 Run a concurrency test where three programmers attempt to drain a pending queue of five quests. Verify that the board locks prevent double claims, wallets are correctly staked, and the bard successfully narrates the start and end of every coding cycle.
-
 
 8. the cli sandbox execution
 this is where the primary tester gets to work. we build the local sandbox environment where the framework actually attempts to run the programmers code in the terminal. we will write the logic that either verifies the quest and pays the programmer, or steals their coins and ships the terminal traceback error to the bug fixing queue.
@@ -149,7 +142,6 @@ Write the logic for the "Financial Judgment." If the tester declares a "pass," t
 8.5: The Sandbox Integrity Stress Test
 Create a script that intentionally submits "broken" code (e.g., a syntax error) and "hallucinated" code (code that looks right but doesn't run). Verify that the sandbox correctly catches the error, the tester identifies the failure, and the economic penalty is applied to the programmer's wallet instantly.
 
-
 9. the testing major and role shift
 we build the depletion trigger. we write the dm background loop that watches the pending queue hit zero. once triggered, we build the second council election logic to hot swap the internal prompts of the programmers, turning them into a massive swarm of testers while the remnants focus strictly on patching bugs.
 
@@ -168,7 +160,6 @@ Define the "Elite Fixer" role for the agents not converted to testers. Their tas
 9.5: The Re-Orchestration Test
 Create a mock state where the initial code drafting is finished but the testing queue is full. Manually trigger the depletion event and verify that the agents correctly vote, swap their internal personas, and begin draining the testing and bug queues without any logic deadlocks.
 
-
 10. dm final oversight and assembly
 the final piece of the puzzle. we build the dms ultimate review function. once all queues are empty, the dm analyzes the entire folder structure and all verified files. we will write the logic for the dm to either forge an emergency quest if it spots a logical hole, or stitch the final project together and declare the master quest complete.
 
@@ -186,3 +177,4 @@ Implement the "Stitching" logic. Once the DM is satisfied, it must generate a fi
 
 10.5: Master Quest Sign-Off
 Create the final termination event. The DM sends a final report to the Bard, summarizing the work done, the budget spent, and the final file structure. The system then outputs a "Quest Complete" message to the terminal and gracefully shuts down all asynchronous agent loops.
+

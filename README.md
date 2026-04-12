@@ -22,7 +22,7 @@ adventurers do not just execute code, they stake their own compute coins to win 
   <img src="docs/img/master_quest.png" alt="artwork">
 </div>
 
-#### Title: "The Master Quest"
+#### Title: "User Has Given Master Quest"
 **Author:** Gemini AI
 <br>
 
