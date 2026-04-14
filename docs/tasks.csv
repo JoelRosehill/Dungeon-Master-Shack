@@ -106,75 +106,74 @@ Build the bridge between the DM's brain and the Quest Board. Once the tasks are 
 [x] 6.5: Forge Integrity Validation
 Create a safety check to ensure the DM doesn't hallucinate "unsolvable" tasks. The system must verify that every forged quest includes a title, a description, and a coin value before it hits the board, preventing the programmers from pulling empty or broken tasks.
 
-7. asynchronous coding and the pull
+[x] 7. asynchronous coding and the pull
 we build the continuous loop for the programmers. we write the logic for them to constantly scan the pending queue, lock the board, stake their wallet coins, and generate the python code. we will also implement the push mechanism that sends their raw code directly into the needs testing queue.
 
-7.1: The Persistent Opportunity Loop
+[x] 7.1: The Persistent Opportunity Loop
 Create the background loop for agents assigned the Programmer role. The agent must continuously scan the pending_quests queue on the board, searching for any task where the required_skills list overlaps with its own expertise before initiating a claim.
 
-7.2: The Staking and Claiming Ritual
+[x] 7.2: The Staking and Claiming Ritual
 Implement the logic to lock the board and officially claim a quest. The programmer must deduct its calculated stake from its wallet and place it into a temporary escrow, ensuring the quest is moved out of the pending queue so no other agent can touch it.
 
-7.3: The Coding Cognitive Prompt
+[x] 7.3: The Coding Cognitive Prompt
 Develop the specialized system prompt for code generation. The programmer must send the quest description and architectural requirements to its local llm, forcing the ai to return pure, functional code without conversational filler or unnecessary explanations.
 
-7.4: The Needs Testing Pipeline
+[x] 7.4: The Needs Testing Pipeline
 Build the submission bridge that moves finished code to the board. Once the ai finishes the script, the programmer must package it into a submission object and push it directly into the needs_testing queue for the primary tester to find.
 
-7.5: The Parallel Production Test
+[x] 7.5: The Parallel Production Test
 Run a concurrency test where three programmers attempt to drain a pending queue of five quests. Verify that the board locks prevent double claims, wallets are correctly staked, and the bard successfully narrates the start and end of every coding cycle.
 
-8. the cli sandbox execution
+[x] 8. the cli sandbox execution
 this is where the primary tester gets to work. we build the local sandbox environment where the framework actually attempts to run the programmers code in the terminal. we will write the logic that either verifies the quest and pays the programmer, or steals their coins and ships the terminal traceback error to the bug fixing queue.
 
-8.1: The Sandbox Environment Setup
+[x] 8.1: The Sandbox Environment Setup
 Implement a secure, temporary directory management system using Python's tempfile and shutil. This creates an isolated "Stage" for every quest where the tester can write code files and execute them without cluttering the main project directory or risking system stability.
 
-8.2: The Subprocess Execution Bridge
+[x] 8.2: The Subprocess Execution Bridge
 Build the async def run_in_sandbox method using asyncio.create_subprocess_exec. This logic must capture the standard output (stdout) and the standard error (stderr) in real-time, allowing the tester to "see" exactly what happened when the code was triggered in the terminal.
 
-8.3: The Audit Cognitive Prompt
+[x] 8.3: The Audit Cognitive Prompt
 Develop the Primary Tester's internal reasoning prompt. The AI must be fed the original quest requirements, the programmer's code, and the actual terminal output/traceback from the sandbox. The AI must then decide if the code is a "pass" or "fail" based on objective results rather than subjective reading.
 
-8.4: The Economic Penalty and Reward Router
+[x] 8.4: The Economic Penalty and Reward Router
 Write the logic for the "Financial Judgment." If the tester declares a "pass," the programmer's staked coins are returned and the DM reward is paid out. If it's a "fail," the programmer's stake is permanently seized, and the failed code—along with the specific terminal error—is moved to the bug_fixing_queue.
 
-8.5: The Sandbox Integrity Stress Test
+[x] 8.5: The Sandbox Integrity Stress Test
 Create a script that intentionally submits "broken" code (e.g., a syntax error) and "hallucinated" code (code that looks right but doesn't run). Verify that the sandbox correctly catches the error, the tester identifies the failure, and the economic penalty is applied to the programmer's wallet instantly.
 
-9. the testing major and role shift
+[x] 9. the testing major and role shift
 we build the depletion trigger. we write the dm background loop that watches the pending queue hit zero. once triggered, we build the second council election logic to hot swap the internal prompts of the programmers, turning them into a massive swarm of testers while the remnants focus strictly on patching bugs.
 
-9.1: The Depletion Watchdog
+[x] 9.1: The Depletion Watchdog
 Implement a background monitor within the Dungeon Master class that constantly checks the length of the pending_quests list. Once the count hits exactly zero, the DM must trigger a "System Pause" event, freezing all current agent loops to prepare for the reorganization.
 
-9.2: The Second Council Re-Election
+[x] 9.2: The Second Council Re-Election
 Build the "Testing Major" election logic. The DM must present the remaining workload (items in needs_testing vs bug_fixing_queue) to the council. All agents must cast a new vote to decide who among them possesses the highest "audit" skill to lead the swarm and who is best at "reconstruction" to stay as fixers.
 
-9.3: Identity Hot-Swapping
+[x] 9.3: Identity Hot-Swapping
 Write the prompt-injection method that overwrites the internal state of the programmers. This function must swap out their "Builder" system prompts for "Audit Swarm" prompts, instantly refocusing their logic on finding edge cases and running CLI tests instead of writing new boilerplate.
 
-9.4: Bug-Fixer Specialization
+[x] 9.4: Bug-Fixer Specialization
 Define the "Elite Fixer" role for the agents not converted to testers. Their task-pulling logic must be updated to ignore the pending_quests entirely and prioritize the bug_fixing_queue, specifically using the CLI tracebacks provided by the testers to patch existing files.
 
-9.5: The Re-Orchestration Test
+[x] 9.5: The Re-Orchestration Test
 Create a mock state where the initial code drafting is finished but the testing queue is full. Manually trigger the depletion event and verify that the agents correctly vote, swap their internal personas, and begin draining the testing and bug queues without any logic deadlocks.
 
-10. dm final oversight and assembly
+[x] 10. dm final oversight and assembly
 the final piece of the puzzle. we build the dms ultimate review function. once all queues are empty, the dm analyzes the entire folder structure and all verified files. we will write the logic for the dm to either forge an emergency quest if it spots a logical hole, or stitch the final project together and declare the master quest complete.
 
-10.1: The Grand Archive Scan
+[x] 10.1: The Grand Archive Scan
 Build the DM's final scanning method. Once all queues are empty, the DM must generate a recursive map of the entire project directory, reading the file names and internal code of every "verified" quest to understand the current state of the complete application.
 
-10.2: The Logical Hole Detection
+[x] 10.2: The Logical Hole Detection
 Develop the "Architectural Audit" prompt. The DM must analyze the total code map against the original Master Quest. The AI must specifically look for missing connections (e.g., a frontend calling a backend route that was never created) or incomplete logic that the atomic testers might have missed.
 
-10.3: Emergency Quest Forging
+[x] 10.3: Emergency Quest Forging
 Write the logic for the "Last-Minute Patch." If the DM identifies a logical gap, it must have the power to bypass the standard election and forge a high-priority "Emergency Quest." This quest is pushed to the bug_fixing_queue with a massive coin reward to force immediate resolution by the best available agent.
 
-10.4: The Final Assembly Script
+[x] 10.4: The Final Assembly Script
 Implement the "Stitching" logic. Once the DM is satisfied, it must generate a final README.md and a main entry point script (like main.py or index.html) that links all the verified files together into a single, runnable project package.
 
-10.5: Master Quest Sign-Off
+[x] 10.5: Master Quest Sign-Off
 Create the final termination event. The DM sends a final report to the Bard, summarizing the work done, the budget spent, and the final file structure. The system then outputs a "Quest Complete" message to the terminal and gracefully shuts down all asynchronous agent loops.
-

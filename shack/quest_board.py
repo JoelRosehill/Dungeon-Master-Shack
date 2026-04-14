@@ -31,12 +31,30 @@ class TrackedQuest:
     claimed_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
 
+@dataclass(frozen=True)
+class TestingSubmission:
+    """Code package submitted by a programmer for the testing queue."""
+
+    quest: Quest
+    programmer_name: str
+    claim_signature: str
+    staked_amount: float
+    generated_code: str
+    language: str = "python"
+    submitted_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+    @property
+    def id(self) -> str:
+        """Expose quest id for queue parity with raw Quest objects."""
+        return self.quest.id
+
+
 @dataclass
 class QuestBoard:
     """Central in-memory board for quests moving through the Shack."""
 
     pending_quests: list[Quest] = field(default_factory=list)
-    needs_testing: list[Quest] = field(default_factory=list)
+    needs_testing: list[Quest | TestingSubmission] = field(default_factory=list)
     bug_fixing_queue: list[Quest] = field(default_factory=list)
     verified_quests: list[Quest] = field(default_factory=list)
     active_claims: dict[str, TrackedQuest] = field(default_factory=dict, init=False, repr=False)
@@ -45,7 +63,7 @@ class QuestBoard:
     def __post_init__(self):
         self.lock = asyncio.Lock()
 
-    def _get_queue(self, queue_name: QueueName) -> list[Quest]:
+    def _get_queue(self, queue_name: QueueName) -> list[Quest] | list[Quest | TestingSubmission]:
         return getattr(self, queue_name)
 
     def _get_claimable_queue(self, queue_name: ClaimableQueueName) -> list[Quest]:
@@ -74,7 +92,7 @@ class QuestBoard:
             queue.append(quest)
             return len(queue)
 
-    async def pull_quest(self, queue_name: QueueName) -> Quest | None:
+    async def pull_quest(self, queue_name: QueueName) -> Quest | TestingSubmission | None:
         """Pull the next quest from a queue under the board lock."""
         async with self.lock:
             queue = self._get_queue(queue_name)
@@ -140,3 +158,77 @@ class QuestBoard:
             destination.append(tracked_quest.quest)
             del self.active_claims[normalized_quest_id]
             return tracked_quest.quest
+
+    async def return_claim_to_queue(
+        self,
+        quest_id: str,
+        agent_signature: str,
+        destination_queue: ClaimableQueueName | None = None,
+    ) -> Quest:
+        """Return an active claim to a claimable queue after a failed work attempt."""
+        normalized_quest_id = quest_id.strip()
+        normalized_signature = agent_signature.strip()
+        if not normalized_quest_id:
+            raise ValueError("Quest id must be a non-empty string")
+        if not normalized_signature:
+            raise ValueError("Agent signature must be a non-empty string")
+
+        async with self.lock:
+            tracked_quest = self.active_claims.get(normalized_quest_id)
+            if tracked_quest is None:
+                raise ValueError("Quest is not currently tracked by the board")
+            if tracked_quest.claim_signature != normalized_signature:
+                raise ValueError("Invalid agent signature for tracked quest")
+
+            queue_name = destination_queue or tracked_quest.source_queue
+            destination = self._get_claimable_queue(queue_name)
+            destination.insert(0, tracked_quest.quest)
+            del self.active_claims[normalized_quest_id]
+            return tracked_quest.quest
+
+    async def submit_code_for_testing(
+        self,
+        quest_id: str,
+        agent_signature: str,
+        programmer_name: str,
+        generated_code: str,
+        staked_amount: float,
+    ) -> TestingSubmission:
+        """Move a claimed quest into needs_testing with the raw generated code payload."""
+        normalized_quest_id = quest_id.strip()
+        normalized_signature = agent_signature.strip()
+        normalized_programmer_name = programmer_name.strip()
+        normalized_generated_code = generated_code.strip()
+
+        if not normalized_quest_id:
+            raise ValueError("Quest id must be a non-empty string")
+        if not normalized_signature:
+            raise ValueError("Agent signature must be a non-empty string")
+        if not normalized_programmer_name:
+            raise ValueError("Programmer name must be a non-empty string")
+        if not normalized_generated_code:
+            raise ValueError("Generated code must be a non-empty string")
+
+        stake = float(staked_amount)
+        if stake <= 0:
+            raise ValueError("Staked amount must be greater than 0")
+
+        async with self.lock:
+            tracked_quest = self.active_claims.get(normalized_quest_id)
+            if tracked_quest is None:
+                raise ValueError("Quest is not currently tracked by the board")
+            if tracked_quest.claim_signature != normalized_signature:
+                raise ValueError("Invalid agent signature for tracked quest")
+            if tracked_quest.claimed_by != normalized_programmer_name:
+                raise ValueError("Only the claiming programmer may submit generated code")
+
+            submission = TestingSubmission(
+                quest=tracked_quest.quest,
+                programmer_name=normalized_programmer_name,
+                claim_signature=normalized_signature,
+                staked_amount=round(stake, 2),
+                generated_code=normalized_generated_code,
+            )
+            self.needs_testing.append(submission)
+            del self.active_claims[normalized_quest_id]
+            return submission

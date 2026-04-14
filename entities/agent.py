@@ -17,12 +17,16 @@ class Agent:
     ROLE_DUNGEON_MASTER = "dungeon_master"
     ROLE_PRIMARY_TESTER = "primary_tester"
     ROLE_PROGRAMMER = "programmer"
+    ROLE_AUDIT_SWARM_TESTER = "audit_swarm_tester"
+    ROLE_ELITE_FIXER = "elite_fixer"
 
     ROLE_LABELS = {
         ROLE_ADVENTURER: "Adventurer",
         ROLE_DUNGEON_MASTER: "Dungeon Master",
         ROLE_PRIMARY_TESTER: "Primary Tester",
         ROLE_PROGRAMMER: "Programmer",
+        ROLE_AUDIT_SWARM_TESTER: "Audit Swarm Tester",
+        ROLE_ELITE_FIXER: "Elite Fixer",
     }
 
     ROLE_DIRECTIVES = {
@@ -37,6 +41,12 @@ class Agent:
         ),
         ROLE_PROGRAMMER: (
             "You are a Shack programmer. Pull compatible quests, write clean implementation code, and submit work for testing."
+        ),
+        ROLE_AUDIT_SWARM_TESTER: (
+            "You are part of the Testing Major audit swarm. Execute objective CLI validation and hunt runtime edge cases quickly."
+        ),
+        ROLE_ELITE_FIXER: (
+            "You are an Elite Fixer. Pull bug-fix quests, use traceback evidence, and patch failures with minimal regressions."
         ),
     }
 
@@ -70,6 +80,8 @@ class Agent:
         self.is_dm = False
         self.is_primary_tester = False
         self.is_programmer = False
+        self.is_audit_swarm_tester = False
+        self.is_elite_fixer = False
         self.bard_notifier = bard_notifier
         self.bard_notifications: list[dict[str, Any]] = []
         self._wallet_lock = asyncio.Lock()
@@ -281,6 +293,14 @@ class Agent:
         """Return behavioral guidance for the current role."""
         return self.ROLE_DIRECTIVES.get(self.role, self.ROLE_DIRECTIVES[self.ROLE_ADVENTURER])
 
+    def can_run_testing_loop(self) -> bool:
+        """Return True when this agent is eligible for tester-loop execution."""
+        return bool(self.is_primary_tester or self.is_audit_swarm_tester)
+
+    def can_run_coding_loop(self) -> bool:
+        """Return True when this agent is eligible for coding-loop execution."""
+        return bool(self.is_programmer or self.is_elite_fixer)
+
     def assign_role(self, role: str) -> None:
         """Assign a Shack role and synchronize role-state flags."""
         if not isinstance(role, str) or not role.strip():
@@ -294,6 +314,8 @@ class Agent:
         self.is_dm = normalized_role == self.ROLE_DUNGEON_MASTER
         self.is_primary_tester = normalized_role == self.ROLE_PRIMARY_TESTER
         self.is_programmer = normalized_role == self.ROLE_PROGRAMMER
+        self.is_audit_swarm_tester = normalized_role == self.ROLE_AUDIT_SWARM_TESTER
+        self.is_elite_fixer = normalized_role == self.ROLE_ELITE_FIXER
 
     @staticmethod
     def _extract_candidate_names(candidate_roster: str) -> list[str]:
