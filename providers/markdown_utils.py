@@ -4,7 +4,10 @@ and enforcing JSON output format.
 """
 import re
 import json
-from typing import Any, Dict, Union
+from typing import Any, Dict, List, Optional, Union
+
+
+StructuredJSON = Union[Dict[str, Any], List[Any]]
 
 
 def strip_markdown(text: str) -> str:
@@ -20,11 +23,10 @@ def strip_markdown(text: str) -> str:
     if not text:
         return text
     
-    # Remove triple backticks with optional language identifier
-    # Matches ```language\ncontent\n``` or ```\ncontent\n``` and replaces with just the content
+    # Remove triple backticks with optional language identifier.
     def _replace_triple_backticks(match):
         return match.group(1).strip()
-    
+
     pattern = r'```(?:\w+)?\s*\n?(.*?)\n?\s*```'
     result = re.sub(pattern, _replace_triple_backticks, text, flags=re.DOTALL)
     
@@ -35,7 +37,7 @@ def strip_markdown(text: str) -> str:
     return result.strip()
 
 
-def extract_json_from_text(text: str) -> Union[Dict[str, Any], None]:
+def extract_json_from_text(text: str) -> Optional[StructuredJSON]:
     """
     Attempt to extract valid JSON from text that may contain other content.
     
@@ -90,6 +92,11 @@ def enforce_json_format(payload: Dict[str, Any]) -> Dict[str, Any]:
     """
     # Create a copy to avoid modifying the original
     modified_payload = payload.copy()
+    if 'messages' in modified_payload:
+        modified_payload['messages'] = [
+            message.copy() if isinstance(message, dict) else message
+            for message in modified_payload['messages']
+        ]
     
     # Add parameters that encourage JSON output for different local LLM formats
     # Ollama format
@@ -124,7 +131,7 @@ def enforce_json_format(payload: Dict[str, Any]) -> Dict[str, Any]:
     return modified_payload
 
 
-def clean_and_parse_ai_response(raw_response: str) -> Union[Dict[str, Any], str]:
+def clean_and_parse_ai_response(raw_response: str) -> Union[StructuredJSON, str]:
     """
     Clean an AI response by stripping markdown and attempting to parse as JSON.
     
@@ -160,7 +167,7 @@ def prepare_llm_payload(base_payload: Dict[str, Any]) -> Dict[str, Any]:
     return enforce_json_format(base_payload)
 
 
-def process_llm_response(raw_response: str) -> Union[Dict[str, Any], str]:
+def process_llm_response(raw_response: str) -> Union[StructuredJSON, str]:
     """
     Process a raw LLM response by cleaning and attempting JSON parsing.
     

@@ -1,11 +1,14 @@
 """
-Strict Pydantic models for Quest, Bid, and Audit objects.
+Strict Pydantic models for Quest, Bid, Audit, and BugReport objects.
 Ensures data integrity and prevents hallucinated or missing data in the Shack economy.
 """
 from datetime import datetime
 from enum import Enum
 from typing import Optional, List, Dict, Any
-from pydantic import BaseModel, Field, validator, constr, conint, confloat, HttpUrl
+from pydantic import BaseModel, Field, root_validator, constr, conint, confloat
+
+
+NonEmptyIdentifier = constr(strip_whitespace=True, min_length=1)
 
 
 class QuestStatus(str, Enum):
@@ -35,6 +38,22 @@ class AuditAction(str, Enum):
     BID_REJECTED = "bid_rejected"
     AGENT_REGISTERED = "agent_registered"
     PAYMENT_PROCESSED = "payment_processed"
+
+
+class BugSeverity(str, Enum):
+    """Severity levels for bug reports entering the fixing queue."""
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    CRITICAL = "critical"
+
+
+class BugReportStatus(str, Enum):
+    """Lifecycle states for bug reports."""
+    OPEN = "open"
+    IN_PROGRESS = "in_progress"
+    RESOLVED = "resolved"
+    WONT_FIX = "wont_fix"
 
 
 class QuestBase(BaseModel):
@@ -88,12 +107,12 @@ class QuestUpdate(BaseModel):
 
 class Quest(QuestBase):
     """Complete Quest model with system fields."""
-    id: str = Field(..., description="Unique identifier for the quest")
+    id: NonEmptyIdentifier = Field(..., description="Unique identifier for the quest")
     status: QuestStatus = Field(
         default=QuestStatus.PENDING, 
         description="Current status of the quest"
     )
-    created_by: str = Field(..., description="ID of the agent/user who created the quest")
+    created_by: NonEmptyIdentifier = Field(..., description="ID of the agent/user who created the quest")
     created_at: datetime = Field(
         default_factory=datetime.utcnow, 
         description="Timestamp when the quest was created"
@@ -103,19 +122,20 @@ class Quest(QuestBase):
         description="Timestamp when the quest was last updated"
     )
     
-    @validator('expires_at')
-    def expires_after_created(cls, v, values):
+    @root_validator(skip_on_failure=True)
+    def expires_after_created(cls, values):
         """Ensure expiration date is after creation date if both are provided."""
-        if v is not None and 'created_at' in values and values['created_at'] is not None:
-            if v <= values['created_at']:
-                raise ValueError('Expiration date must be after creation date')
-        return v
+        expires_at = values.get('expires_at')
+        created_at = values.get('created_at')
+        if expires_at is not None and created_at is not None and expires_at <= created_at:
+            raise ValueError('Expiration date must be after creation date')
+        return values
 
 
 class BidBase(BaseModel):
     """Base model for Bid with common fields."""
-    quest_id: str = Field(..., description="ID of the quest being bid on")
-    agent_id: str = Field(..., description="ID of the agent placing the bid")
+    quest_id: NonEmptyIdentifier = Field(..., description="ID of the quest being bid on")
+    agent_id: NonEmptyIdentifier = Field(..., description="ID of the agent placing the bid")
     amount: confloat(gt=0) = Field(
         ..., 
         description="Bid amount, must be greater than 0"
@@ -145,7 +165,7 @@ class BidUpdate(BaseModel):
 
 class Bid(BidBase):
     """Complete Bid model with system fields."""
-    id: str = Field(..., description="Unique identifier for the bid")
+    id: NonEmptyIdentifier = Field(..., description="Unique identifier for the bid")
     status: BidStatus = Field(
         default=BidStatus.PENDING, 
         description="Current status of the bid"
@@ -170,11 +190,11 @@ class AuditBase(BaseModel):
         ..., 
         description="Type of entity being audited (e.g., 'quest', 'bid', 'agent')"
     )
-    entity_id: str = Field(
+    entity_id: NonEmptyIdentifier = Field(
         ..., 
         description="ID of the entity being audited"
     )
-    performed_by: str = Field(
+    performed_by: NonEmptyIdentifier = Field(
         ..., 
         description="ID of the agent/system that performed the action"
     )
@@ -191,11 +211,132 @@ class AuditCreate(AuditBase):
 
 class Audit(AuditBase):
     """Complete Audit model with system fields."""
-    id: str = Field(..., description="Unique identifier for the audit record")
+    id: NonEmptyIdentifier = Field(..., description="Unique identifier for the audit record")
     timestamp: datetime = Field(
         default_factory=datetime.utcnow, 
         description="Timestamp when the audit record was created"
     )
+
+
+class BugReportBase(BaseModel):
+    """Base model for a reproducible bug report from the testing queue."""
+    title: constr(min_length=1, max_length=200) = Field(
+        ..., 
+        description="Short summary of the bug"
+    )
+    description: constr(min_length=1, max_length=5000) = Field(
+        ..., 
+        description="Detailed explanation of the failure and observed behavior"
+    )
+    entity_type: constr(strip_whitespace=True, min_length=1, max_length=50) = Field(
+        ..., 
+        description="Type of failing entity (for example quest, bid, or system)"
+    )
+    entity_id: NonEmptyIdentifier = Field(
+        ..., 
+        description="Identifier of the failing entity"
+    )
+    failing_agent_id: NonEmptyIdentifier = Field(
+        ..., 
+        description="Agent responsible for the failing submission"
+    )
+    reported_by: NonEmptyIdentifier = Field(
+        ..., 
+        description="Agent or tester who reported the bug"
+    )
+    severity: BugSeverity = Field(
+        ..., 
+        description="Severity assigned to the bug report"
+    )
+    failing_command: constr(min_length=1, max_length=500) = Field(
+        ..., 
+        description="CLI command that reproduced the failure"
+    )
+    stdout: Optional[constr(max_length=20000)] = Field(
+        None,
+        description="Captured stdout from the failing command"
+    )
+    stderr: Optional[constr(max_length=20000)] = Field(
+        None,
+        description="Captured stderr from the failing command"
+    )
+    traceback: constr(min_length=1, max_length=20000) = Field(
+        ..., 
+        description="Traceback or raw error log from the failure"
+    )
+    reproduction_steps: List[constr(min_length=1, max_length=500)] = Field(
+        default_factory=list,
+        description="Ordered steps to reproduce the bug"
+    )
+
+
+class BugReportCreate(BugReportBase):
+    """Model for creating a new bug report."""
+    pass
+
+
+class BugReportUpdate(BaseModel):
+    """Model for updating an existing bug report - all fields optional."""
+    title: Optional[constr(min_length=1, max_length=200)] = None
+    description: Optional[constr(min_length=1, max_length=5000)] = None
+    severity: Optional[BugSeverity] = None
+    failing_command: Optional[constr(min_length=1, max_length=500)] = None
+    stdout: Optional[constr(max_length=20000)] = None
+    stderr: Optional[constr(max_length=20000)] = None
+    traceback: Optional[constr(min_length=1, max_length=20000)] = None
+    reproduction_steps: Optional[List[constr(min_length=1, max_length=500)]] = None
+    status: Optional[BugReportStatus] = None
+    resolved_at: Optional[datetime] = None
+    resolved_by: Optional[NonEmptyIdentifier] = None
+    resolution_notes: Optional[constr(min_length=1, max_length=5000)] = None
+
+
+class BugReport(BugReportBase):
+    """Complete BugReport model with lifecycle fields."""
+    id: NonEmptyIdentifier = Field(..., description="Unique identifier for the bug report")
+    status: BugReportStatus = Field(
+        default=BugReportStatus.OPEN,
+        description="Current lifecycle state of the bug report"
+    )
+    created_at: datetime = Field(
+        default_factory=datetime.utcnow,
+        description="Timestamp when the bug report was created"
+    )
+    updated_at: datetime = Field(
+        default_factory=datetime.utcnow,
+        description="Timestamp when the bug report was last updated"
+    )
+    resolved_at: Optional[datetime] = Field(
+        None,
+        description="Timestamp when the bug report was resolved"
+    )
+    resolved_by: Optional[NonEmptyIdentifier] = Field(
+        None,
+        description="Agent who resolved the bug report"
+    )
+    resolution_notes: Optional[constr(min_length=1, max_length=5000)] = Field(
+        None,
+        description="Optional notes describing the applied fix or why the bug was closed"
+    )
+
+    @root_validator(skip_on_failure=True)
+    def validate_resolution_fields(cls, values):
+        """Keep bug-resolution metadata internally consistent."""
+        status = values.get('status')
+        created_at = values.get('created_at')
+        resolved_at = values.get('resolved_at')
+        resolved_by = values.get('resolved_by')
+
+        if status == BugReportStatus.RESOLVED:
+            if resolved_at is None or resolved_by is None:
+                raise ValueError('Resolved bug reports must include resolved_at and resolved_by')
+        elif resolved_at is not None or resolved_by is not None:
+            raise ValueError('Only resolved bug reports may include resolution metadata')
+
+        if resolved_at is not None and created_at is not None and resolved_at < created_at:
+            raise ValueError('resolved_at must be after created_at')
+
+        return values
 
 
 # Additional validation models for specific use cases
@@ -211,6 +352,14 @@ class BidResponse(BaseModel):
     """Response model for bid operations."""
     success: bool = Field(..., description="Whether the operation was successful")
     bid: Optional[Bid] = Field(None, description="The bid object if applicable")
+    message: str = Field(..., description="Human-readable message about the operation")
+    errors: List[str] = Field(default_factory=list, description="List of error messages if any")
+
+
+class BugReportResponse(BaseModel):
+    """Response model for bug-report operations."""
+    success: bool = Field(..., description="Whether the operation was successful")
+    bug_report: Optional[BugReport] = Field(None, description="The bug report object if applicable")
     message: str = Field(..., description="Human-readable message about the operation")
     errors: List[str] = Field(default_factory=list, description="List of error messages if any")
 

@@ -22,7 +22,7 @@ adventurers do not just execute code, they stake their own compute coins to win 
   <img src="docs/img/master_quest.png" alt="artwork">
 </div>
 
-#### Title: "User Has Given Master Quest"
+#### Title: "User has given a Master Quest"
 **Author:** Gemini AI
 <br>
 
@@ -46,14 +46,14 @@ dms_project/
 |__ entities/
 |   |__ agent.py          * The base AI class (can become DM, Adventurer, or Mimic)
 |   |__ the_bard.py       * The dedicated AI that talks to the user
-|   |__ models.py         * Strict Pydantic models for Quest, Bid, and Audit objects
+|   |__ models.py         * Strict Pydantic models for Quest, Bid, Audit, and BugReport objects
 |
 |__ quests/
 |   |__ master_quest.py   
 |   |__ quest.py          
 |
 |__ providers/
-|   |__ local_llm.py      * Async wrapper for local models (Ollama/LM Studio) with aiohttp
+|   |__ local_lmm.py      * Async wrapper for local models (Ollama/LM Studio) with aiohttp
 |   |__ markdown_utils.py * Utilities for processing LLM responses (markdown stripping, JSON formatting)
 |   |__ __init__.py
 |
@@ -96,14 +96,14 @@ when a master quest is submitted by the user (like "build a banking app"), the l
 ### milestone implementations (completed)
 
 **1.1: The Async Network Bridge** ✓
-- Built the LocalLLM class in `providers/local_llm.py` using aiohttp for non-blocking requests to Ollama or LM Studio
+- Built the LocalLLM class in `providers/local_lmm.py` using aiohttp for non-blocking requests to Ollama or LM Studio
 - Implements persistent session management with proper async context handling
 - The `generate` method handles model name and endpoint variables while maintaining session efficiency
 - Supports both streaming and non-streaming responses with proper error handling
 
 **1.2: The Immutable Pydantic Laws** ✓
-- Defined strict Pydantic models in `entities/models.py` for Quest, Bid, and Audit objects
-- Every field has specific types and constraints to prevent hallucinated or missing data
+- Defined strict Pydantic models in `entities/models.py` for Quest, Bid, Audit, and BugReport objects
+- Every field has specific types and constraints to prevent hallucinated or missing data, including traceback-driven bug-fixing payloads
 - Uses Pydantic's validation system (constr, conint, confloat, validators) to enforce data integrity
 - Models include proper field descriptions, default values, and validation logic
 - Prevents invalid data from entering the Shack economy at the model level

@@ -45,10 +45,10 @@ def test_strip_markdown():
     assert strip_markdown("Here's some code:\n```\nprint('hello')\n```\nThat's it.") == "Here's some code:\nprint('hello')\nThat's it."
     print("✓ Mixed content handled correctly")
     
-    # Test multiple code blocks (should return first match)
+    # Test multiple code blocks (should preserve surrounding content while stripping fences)
     result = strip_markdown("```\nfirst\n```\nsome text\n```\nsecond\n```")
-    assert result == "first"
-    print("✓ Multiple code blocks - returns first match")
+    assert result == "first\nsome text\nsecond"
+    print("✓ Multiple code blocks handled correctly")
 
 
 def test_extract_json_from_text():
@@ -107,11 +107,13 @@ def test_enforce_json_format():
             {"role": "user", "content": "Hello"}
         ]
     }
+    original_messages = [message.copy() for message in payload["messages"]]
     result = enforce_json_format(payload)
     assert result["messages"][0]["role"] == "system"
     assert "You must respond with valid JSON only" in result["messages"][0]["content"]
     assert result["messages"][1]["role"] == "user"
-    print("� chat format handled correctly")
+    assert payload["messages"] == original_messages
+    print("✓ Chat format handled correctly")
     
     # Test payload with existing system message
     payload = {
@@ -147,6 +149,11 @@ def test_clean_and_parse_ai_response():
     response = '```\n{"status": "complete", "data": [1, 2, 3]}\n```'
     assert clean_and_parse_ai_response(response) == {"status": "complete", "data": [1, 2, 3]}
     print("✓ Markdown wrapped JSON parsed correctly")
+
+    # Test markdown wrapped JSON array
+    response = '```\n[1, 2, 3]\n```'
+    assert clean_and_parse_ai_response(response) == [1, 2, 3]
+    print("✓ Markdown wrapped JSON array parsed correctly")
     
     # Test JSON with extra text
     response = 'Here is the result:\n{"status": "complete"}\nEnd of response.'
@@ -187,6 +194,10 @@ def test_process_llm_response():
     response = '```\n{"status": "done", "percentage": 100}\n```'
     assert process_llm_response(response) == {"status": "done", "percentage": 100}
     print("✓ Markdown wrapped JSON processed correctly")
+
+    # Test with JSON array
+    assert process_llm_response('[1, 2, 3]') == [1, 2, 3]
+    print("✓ JSON array processed correctly")
 
 
 def main():
