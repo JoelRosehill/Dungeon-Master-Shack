@@ -9,11 +9,42 @@ from aiohttp import web
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 from entities import Agent
+from shack.council import format_candidate_roster
+
+
+def _first_candidate_from_roster(prompt: str) -> str | None:
+    for line in prompt.splitlines():
+        normalized_line = line.strip()
+        if "| Expertise:" not in normalized_line:
+            continue
+        numbered_segment = normalized_line.split("| Expertise:", 1)[0].strip()
+        if ". " not in numbered_segment:
+            continue
+        _, candidate_name = numbered_segment.split(". ", 1)
+        normalized_name = candidate_name.strip()
+        if normalized_name:
+            return normalized_name
+    return None
 
 
 async def _handle_generate(request):
     payload = await request.json()
-    return web.json_response({"response": f"Handled: {payload.get('prompt', '')}"})
+    prompt = payload.get("prompt", "")
+
+    if payload.get("format") == "json":
+        if "Broken ballot payload" in prompt:
+            return web.json_response({"response": "not valid json"})
+        if "Wrong key payload" in prompt:
+            return web.json_response({"response": '{"winner": "Aria"}'})
+        if "Unknown candidate quest" in prompt:
+            return web.json_response({"response": '{"candidate_name": "Ghost"}'})
+
+        default_candidate = _first_candidate_from_roster(prompt) or "Aria"
+        return web.json_response(
+            {"response": f'```json\n{{"candidate_name": "{default_candidate}"}}\n```'}
+        )
+
+    return web.json_response({"response": f"Handled: {prompt}"})
 
 
 async def _start_test_server():
@@ -65,6 +96,7 @@ async def test_agent_identity_constructor():
         assert "Escrowed balance: 0.00 compute coins" in persona_prompt
         assert "Current financial health: stable" in persona_prompt
         assert "Maximum allowed stake per bid: 1.25 compute coins" in persona_prompt
+        assert "Current Shack role: Adventurer" in persona_prompt
         assert persona_prompt.endswith("Evaluate the quest reward")
         print("✓ Agent persona prompt includes identity, expertise, and wallet context")
 
@@ -109,6 +141,47 @@ async def test_agent_identity_constructor():
         assert "Maximum allowed stake per bid: 1.25 compute coins" in responses[1]
         assert responses[1].endswith("bid evaluation")
         print("✓ Agents inject live persona context without shared-state interference")
+
+        candidate_roster = format_candidate_roster([agent_one, agent_two])
+        ballot = await agent_one.cast_ballot(
+            "Build a scalable Python API with async I/O and robust testing.",
+            candidate_roster,
+        )
+        assert ballot == {"candidate_name": "Aria"}
+        print("✓ cast_ballot returns strict JSON with a roster-valid DM candidate")
+
+        try:
+            await agent_one.cast_ballot("   ", candidate_roster)
+            print("✗ Blank master quest should have failed validation")
+        except ValueError:
+            print("✓ Blank master quest correctly rejected")
+
+        try:
+            await agent_one.cast_ballot(
+                "Build an event bus",
+                "Candidate Roster\n================\nNo active candidates.",
+            )
+            print("✗ Empty candidate roster should have failed validation")
+        except ValueError:
+            print("✓ Empty candidate roster correctly rejected")
+
+        try:
+            await agent_one.cast_ballot("Broken ballot payload", candidate_roster)
+            print("✗ Unparsable ballot payload should have failed validation")
+        except RuntimeError:
+            print("✓ Unparsable ballot payload correctly rejected")
+
+        try:
+            await agent_one.cast_ballot("Wrong key payload", candidate_roster)
+            print("✗ Ballot with unexpected keys should have failed validation")
+        except ValueError:
+            print("✓ Ballot with unexpected keys correctly rejected")
+
+        try:
+            await agent_one.cast_ballot("Unknown candidate quest", candidate_roster)
+            print("✗ Ballot selecting a non-roster candidate should have failed validation")
+        except ValueError:
+            print("✓ Ballot selecting a non-roster candidate correctly rejected")
 
         wallet_agent = Agent(name="Tessa", expertise=["testing"], wallet_balance=5.0)
         try:

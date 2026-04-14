@@ -12,6 +12,33 @@ class Agent:
 
     STARTING_WALLET_BALANCE = 5.0
     MAX_STAKE_PERCENTAGE = 0.25
+    BALLOT_RESPONSE_KEY = "candidate_name"
+    ROLE_ADVENTURER = "adventurer"
+    ROLE_DUNGEON_MASTER = "dungeon_master"
+    ROLE_PRIMARY_TESTER = "primary_tester"
+    ROLE_PROGRAMMER = "programmer"
+
+    ROLE_LABELS = {
+        ROLE_ADVENTURER: "Adventurer",
+        ROLE_DUNGEON_MASTER: "Dungeon Master",
+        ROLE_PRIMARY_TESTER: "Primary Tester",
+        ROLE_PROGRAMMER: "Programmer",
+    }
+
+    ROLE_DIRECTIVES = {
+        ROLE_ADVENTURER: (
+            "You are an active council adventurer. Evaluate work honestly and prepare for role assignment."
+        ),
+        ROLE_DUNGEON_MASTER: (
+            "You are the elected Dungeon Master. Break master quests into atomic tasks, manage priorities, and orchestrate the board."
+        ),
+        ROLE_PRIMARY_TESTER: (
+            "You are the Primary Tester. Validate submissions with objective execution evidence and enforce pass/fail quality gates."
+        ),
+        ROLE_PROGRAMMER: (
+            "You are a Shack programmer. Pull compatible quests, write clean implementation code, and submit work for testing."
+        ),
+    }
 
     def __init__(
         self,
@@ -39,6 +66,10 @@ class Agent:
         self.escrow_balance = 0.0
         self.banished = False
         self.in_council = True
+        self.role = self.ROLE_ADVENTURER
+        self.is_dm = False
+        self.is_primary_tester = False
+        self.is_programmer = False
         self.bard_notifier = bard_notifier
         self.bard_notifications: list[dict[str, Any]] = []
         self._wallet_lock = asyncio.Lock()
@@ -235,10 +266,133 @@ class Agent:
             f"Escrowed balance: {self.escrow_balance:.2f} compute coins\n"
             f"Current financial health: {self.financial_health()}\n"
             f"Maximum allowed stake per bid: {self.max_stake_amount():.2f} compute coins\n"
+            f"Current Shack role: {self.role_label()}\n"
+            f"Role directive: {self.role_directive()}\n"
             "Use your strengths when evaluating work, and consider your current funds before risking coins.\n"
             "Current task:\n"
             f"{normalized_task_prompt}"
         )
+
+    def role_label(self) -> str:
+        """Return the user-facing title for the agent's current role."""
+        return self.ROLE_LABELS.get(self.role, "Adventurer")
+
+    def role_directive(self) -> str:
+        """Return behavioral guidance for the current role."""
+        return self.ROLE_DIRECTIVES.get(self.role, self.ROLE_DIRECTIVES[self.ROLE_ADVENTURER])
+
+    def assign_role(self, role: str) -> None:
+        """Assign a Shack role and synchronize role-state flags."""
+        if not isinstance(role, str) or not role.strip():
+            raise ValueError("Role must be a non-empty string")
+
+        normalized_role = role.strip().lower()
+        if normalized_role not in self.ROLE_LABELS:
+            raise ValueError(f"Unknown agent role: {role}")
+
+        self.role = normalized_role
+        self.is_dm = normalized_role == self.ROLE_DUNGEON_MASTER
+        self.is_primary_tester = normalized_role == self.ROLE_PRIMARY_TESTER
+        self.is_programmer = normalized_role == self.ROLE_PROGRAMMER
+
+    @staticmethod
+    def _extract_candidate_names(candidate_roster: str) -> list[str]:
+        """Parse candidate names from the roster presentation block."""
+        candidate_names: list[str] = []
+        for line in candidate_roster.splitlines():
+            normalized_line = line.strip()
+            if "| Expertise:" not in normalized_line:
+                continue
+
+            numbered_segment = normalized_line.split("| Expertise:", 1)[0].strip()
+            if ". " not in numbered_segment:
+                continue
+
+            _, candidate_name = numbered_segment.split(". ", 1)
+            normalized_name = candidate_name.strip()
+            if normalized_name:
+                candidate_names.append(normalized_name)
+
+        return candidate_names
+
+    @classmethod
+    def _validate_ballot_response(
+        cls,
+        ballot_response: dict[str, Any],
+        candidate_names: list[str],
+    ) -> dict[str, str]:
+        """Enforce strict ballot schema and normalize the selected candidate name."""
+        if ballot_response.get("success") is False:
+            message = ballot_response.get("message", "Unknown ballot generation failure")
+            raise RuntimeError(f"Ballot generation failed: {message}")
+
+        if set(ballot_response.keys()) != {cls.BALLOT_RESPONSE_KEY}:
+            raise ValueError(
+                "Ballot response must include only the 'candidate_name' field"
+            )
+
+        candidate_choice = ballot_response.get(cls.BALLOT_RESPONSE_KEY)
+        if not isinstance(candidate_choice, str) or not candidate_choice.strip():
+            raise ValueError("Ballot candidate_name must be a non-empty string")
+
+        candidate_lookup: dict[str, str] = {}
+        for candidate_name in candidate_names:
+            lookup_key = candidate_name.lower()
+            if lookup_key in candidate_lookup and candidate_lookup[lookup_key] != candidate_name:
+                raise ValueError("Candidate roster includes ambiguous names for ballot matching")
+            candidate_lookup[lookup_key] = candidate_name
+
+        canonical_candidate = candidate_lookup.get(candidate_choice.strip().lower())
+        if canonical_candidate is None:
+            raise ValueError(
+                "Ballot candidate_name must match a candidate listed in the roster"
+            )
+
+        return {cls.BALLOT_RESPONSE_KEY: canonical_candidate}
+
+    async def cast_ballot(
+        self,
+        master_quest: str,
+        candidate_roster: str,
+        temperature: float = 0.2,
+        max_tokens: int = 150,
+    ) -> dict[str, str]:
+        """Cast a council ballot by choosing the best DM candidate from the roster."""
+        normalized_master_quest = master_quest.strip()
+        normalized_candidate_roster = candidate_roster.strip()
+
+        if not normalized_master_quest:
+            raise ValueError("Master quest must be a non-empty string")
+        if not normalized_candidate_roster:
+            raise ValueError("Candidate roster must be a non-empty string")
+
+        candidate_names = self._extract_candidate_names(normalized_candidate_roster)
+        if not candidate_names:
+            raise ValueError("Candidate roster must include at least one candidate")
+
+        ballot_task_prompt = (
+            "Council election task: choose the best Dungeon Master candidate.\n"
+            "Evaluate only the candidates listed in the roster against the master quest requirements.\n"
+            "Return valid JSON only with this exact schema:\n"
+            '{"candidate_name": "<exact candidate name from the roster>"}\n'
+            "Do not include extra keys, markdown, or commentary.\n"
+            "Master Quest:\n"
+            f"{normalized_master_quest}\n\n"
+            "Candidate Roster:\n"
+            f"{normalized_candidate_roster}"
+        )
+
+        ballot_response = await self.generate(
+            ballot_task_prompt,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            json_format=True,
+        )
+
+        if not isinstance(ballot_response, dict):
+            raise ValueError("Ballot response must be a JSON object")
+
+        return self._validate_ballot_response(ballot_response, candidate_names)
 
     async def __aenter__(self):
         await self.llm._ensure_session()

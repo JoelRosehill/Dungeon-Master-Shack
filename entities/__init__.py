@@ -1,5 +1,6 @@
 # Entities package initialization
 from .agent import Agent
+from .the_bard import TheBard
 from .models import (
     Quest, QuestCreate, QuestUpdate, QuestStatus,
     Bid, BidCreate, BidUpdate, BidStatus,
@@ -14,5 +15,6 @@ __all__ = [
     "Audit", "AuditCreate", "AuditAction",
     "BugReport", "BugReportCreate", "BugReportUpdate", "BugReportStatus", "BugSeverity",
     "Agent",
+    "TheBard",
     "QuestResponse", "BidResponse", "BugReportResponse", "PaginatedResponse"
 ]
