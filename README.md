@@ -33,46 +33,6 @@ just create your project directory and run the main python file. all the ai prov
 > make a virtual environment
 > run the python script
 
-## The Upgraded DMS Project Structure for version 1.0
-
-dms_project/
-|__ main.py               * The entry point that runs the shack
-|
-|__ shack/
-|   |__ economy.py        * Handles coins, stakes, and bankruptcies
-|   |__ market.py         * The bidding floor
-|   |__ council.py        * The voting system for electing the DM
-|
-|__ entities/
-|   |__ agent.py          * The base AI class (can become DM, Adventurer, or Mimic)
-|   |__ the_bard.py       * The dedicated AI that talks to the user
-|   |__ models.py         * Strict Pydantic models for Quest, Bid, Audit, and BugReport objects
-|
-|__ quests/
-|   |__ master_quest.py   
-|   |__ quest.py          
-|
-|__ providers/
-|   |__ local_lmm.py      * Async wrapper for local models (Ollama/LM Studio) with aiohttp
-|   |__ markdown_utils.py * Utilities for processing LLM responses (markdown stripping, JSON formatting)
-|   |__ __init__.py
-|
-|__ docs/
-|   |__ to_do.py          * Interactive task manager (curses-based)
-|   |__ markdown_executioner.py * Reference implementation for markdown processing and JSON formatting
-|   |__ tasks.csv         * Task tracking file
-|   |__ CONTRIBUTING.md   * Contribution guidelines
-|   |__ img/
-|       |__ master_quest.png
-|
-|__ testing/
-|   |__ test_markdown_utils.py * Tests for markdown processing utilities
-|   |__ test_pydantic_models.py* Tests for Pydantic model validation
-|   |__ test_local_llm.py     * Tests for LocalLLM provider
-|   |__ debug_*.py            * Debugging scripts
-|
-|__ quests/             * Individual quest implementations
-
 ### the two shack modes: party session and solo session
 
 not every master quest requires an entire army. because the shack is so advanced, it features two distinct operating modes depending on the size of your project. you tell the dm which mode you want before the game begins.
