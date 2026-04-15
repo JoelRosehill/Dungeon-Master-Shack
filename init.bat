@@ -33,7 +33,7 @@ if %ERRORLEVEL% NEQ 0 exit /b %ERRORLEVEL%
 if "%~1"=="" (
     echo Virtual environment is ready at "%VENV_DIR%"
     echo Opening a shell with the environment activated. Exit that shell when finished.
-    cmd /K "call \"%ACTIVATE_BAT%\" && cd /d \"%SCRIPT_DIR%\""
+    cmd /K ".venv\Scripts\activate"
 ) else (
     call "%ACTIVATE_BAT%"
     if %ERRORLEVEL% NEQ 0 exit /b %ERRORLEVEL%
