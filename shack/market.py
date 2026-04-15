@@ -252,6 +252,48 @@ class TestingMajorOrchestrator:
             raise ValueError("Testing major ballot response must be a JSON object")
         return self._validate_ballot(response, candidate_lookup)
 
+    @staticmethod
+    def _retry_timeout_for_voter(voter: Agent, minimum_timeout: float = 90.0) -> float:
+        llm = getattr(voter, "llm", None)
+        timeout_value = getattr(llm, "request_timeout", 30.0)
+        try:
+            base_timeout = float(timeout_value)
+        except (TypeError, ValueError):
+            base_timeout = 30.0
+
+        if base_timeout <= 0:
+            base_timeout = 30.0
+
+        return max(base_timeout * 2.0, minimum_timeout)
+
+    async def _retry_second_ballot(
+        self,
+        voter: Agent,
+        prompt: str,
+        candidate_lookup: dict[str, str],
+    ) -> dict[str, str]:
+        llm = getattr(voter, "llm", None)
+        has_timeout_attr = llm is not None and hasattr(llm, "request_timeout")
+        original_timeout = None
+
+        if has_timeout_attr:
+            original_timeout = llm.request_timeout
+            llm.request_timeout = self._retry_timeout_for_voter(voter)
+
+        try:
+            response = await voter.generate(
+                prompt,
+                temperature=0.0,
+                max_tokens=160,
+                json_format=True,
+            )
+            if not isinstance(response, dict):
+                raise ValueError("Testing major ballot response must be a JSON object")
+            return self._validate_ballot(response, candidate_lookup)
+        finally:
+            if has_timeout_attr:
+                llm.request_timeout = original_timeout
+
     def _calculate_fixer_count(
         self,
         workload: TestingMajorWorkload,
@@ -372,6 +414,7 @@ class TestingMajorOrchestrator:
             return_exceptions=True,
         )
 
+        retry_voters: list[Agent] = []
         ballot_errors: list[str] = []
         normalized_ballots: dict[str, dict[str, str]] = {}
         lead_box = BallotBox(candidates)
@@ -379,18 +422,27 @@ class TestingMajorOrchestrator:
 
         for voter, ballot_result in zip(active_agents, ballot_results):
             if isinstance(ballot_result, Exception):
-                ballot_errors.append(f"{voter.name}: {ballot_result}")
+                retry_voters.append(voter)
                 continue
 
             if not isinstance(ballot_result, dict):
-                ballot_errors.append(f"{voter.name}: ballot response must be a JSON object")
+                retry_voters.append(voter)
                 continue
 
-            normalized_ballots[voter.name] = ballot_result
             try:
                 lead_box.submit_ballot(voter.name, ballot_result["swarm_lead"])
                 fixer_box.submit_ballot(voter.name, ballot_result["elite_fixer"])
-            except (KeyError, ValueError) as exc:
+                normalized_ballots[voter.name] = ballot_result
+            except (KeyError, ValueError):
+                retry_voters.append(voter)
+
+        for voter in retry_voters:
+            try:
+                retry_ballot = await self._retry_second_ballot(voter, prompt, candidate_lookup)
+                lead_box.submit_ballot(voter.name, retry_ballot["swarm_lead"])
+                fixer_box.submit_ballot(voter.name, retry_ballot["elite_fixer"])
+                normalized_ballots[voter.name] = retry_ballot
+            except Exception as exc:
                 ballot_errors.append(f"{voter.name}: {exc}")
 
         if ballot_errors:

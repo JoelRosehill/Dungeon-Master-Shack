@@ -39,7 +39,7 @@ class ShackRunConfig:
     endpoint: str = "http://localhost:11434"
     model: str = "llama2"
     output_root: str = "runtime_output/final_package"
-    request_timeout: float = 30.0
+    request_timeout: float = 90.0
     silent_bard: bool = False
 
 
@@ -851,6 +851,12 @@ def _parse_args() -> argparse.Namespace:
         help="Directory where final assembled artifacts are written",
     )
     parser.add_argument(
+        "--request-timeout",
+        type=float,
+        default=90.0,
+        help="Per-request timeout in seconds for live LocalLLM calls",
+    )
+    parser.add_argument(
         "--silent-bard",
         action="store_true",
         help="Suppress staged Bard narration lines in terminal output",
@@ -866,6 +872,7 @@ async def _async_main() -> int:
         endpoint=args.endpoint,
         model=args.model,
         output_root=args.output_root,
+        request_timeout=args.request_timeout,
         silent_bard=args.silent_bard,
     )
 
