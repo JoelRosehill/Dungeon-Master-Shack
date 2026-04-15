@@ -1,0 +1,7 @@
+# Core runtime and test dependencies
+aiohttp>=3.9,<4.0
+pydantic>=1.10,<2.0
+pyperclip>=1.8,<2.0
+
+# Needed on Windows for docs/to_do.py, which imports curses
+windows-curses>=2.3; platform_system == "Windows"
