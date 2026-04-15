@@ -250,6 +250,45 @@ def _select_primary_tester(eligible_agents: Sequence[Agent]) -> Agent:
     return ordered_agents[0]
 
 
+def _retry_timeout_for_agent(agent: Agent, minimum_timeout: float = 90.0) -> float:
+    llm = getattr(agent, "llm", None)
+    timeout_value = getattr(llm, "request_timeout", 30.0)
+    try:
+        base_timeout = float(timeout_value)
+    except (TypeError, ValueError):
+        base_timeout = 30.0
+
+    if base_timeout <= 0:
+        base_timeout = 30.0
+
+    return max(base_timeout * 2.0, minimum_timeout)
+
+
+async def _retry_ballot_with_extended_timeout(
+    voter: Agent,
+    master_quest: str,
+    candidate_roster: str,
+) -> dict[str, str]:
+    llm = getattr(voter, "llm", None)
+    has_timeout_attr = llm is not None and hasattr(llm, "request_timeout")
+    original_timeout = None
+
+    if has_timeout_attr:
+        original_timeout = llm.request_timeout
+        llm.request_timeout = _retry_timeout_for_agent(voter)
+
+    try:
+        return await voter.cast_ballot(
+            master_quest,
+            candidate_roster,
+            temperature=0.0,
+            max_tokens=90,
+        )
+    finally:
+        if has_timeout_attr:
+            llm.request_timeout = original_timeout
+
+
 def crown_council_roles(
     agents: Sequence[Agent],
     winner_name: str,
@@ -307,20 +346,36 @@ async def run_council_election(
         return_exceptions=True,
     )
 
+    retry_voters: list[Agent] = []
     ballot_errors: list[str] = []
     for voter, ballot_result in zip(active_agents, ballot_results):
         if isinstance(ballot_result, Exception):
-            ballot_errors.append(f"{voter.name}: {ballot_result}")
+            retry_voters.append(voter)
             continue
 
         if not isinstance(ballot_result, dict):
-            ballot_errors.append(f"{voter.name}: ballot response must be a JSON object")
+            retry_voters.append(voter)
             continue
 
         candidate_name = ballot_result.get(Agent.BALLOT_RESPONSE_KEY)
         try:
             ballot_box.submit_ballot(voter.name, candidate_name)
-        except ValueError as exc:
+        except ValueError:
+            retry_voters.append(voter)
+
+    for voter in retry_voters:
+        try:
+            retry_ballot = await _retry_ballot_with_extended_timeout(
+                voter,
+                normalized_master_quest,
+                candidate_roster,
+            )
+            if not isinstance(retry_ballot, dict):
+                raise ValueError("ballot response must be a JSON object")
+
+            candidate_name = retry_ballot.get(Agent.BALLOT_RESPONSE_KEY)
+            ballot_box.submit_ballot(voter.name, candidate_name)
+        except Exception as exc:
             ballot_errors.append(f"{voter.name}: {exc}")
 
     if ballot_errors:
